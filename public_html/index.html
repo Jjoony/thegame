@@ -1,0 +1,217 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+  <!-- Include meta tag to ensure proper rendering and touch zooming -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Include jQuery Mobile stylesheets -->
+  <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <!-- Include the jQuery library -->
+  <script src="https://code.jquery.com/jquery-1.11.3.min.js"></script>
+  <!-- Include the jQuery Mobile library -->
+  <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+  <script src="scripts/global.js"></script>
+  <!--script src="scripts/cards.js"></script-->
+  <script src="scripts/gamescript.js"></script>
+  <script src="scripts/websocket.js"></script>
+  <script src="scripts/wspacket.js"></script>
+  <script src="scripts/js.cookie.js"></script>
+  
+  <script>
+	$(document).on("pagebeforeshow", "#gameintro", initializeGameIntro);
+	$(document).on("pagebeforeshow", "#gamemain", initializeGameBoard);
+	$(document).on("pagebeforeshow", "#gamelist", initializeGameList);
+	$(document).on("pageshow", "#gameintro", loadedIntro);
+	$(document).on("pageshow", "#gamelist", loadedList);
+	$(document).on("pageshow", "#gamemain", loadedBoard);
+		
+	$(document).ready(function(){
+		Log("document ready");
+		initialize();
+	});	
+	
+  </script>
+</head>
+<body>
+
+<div data-role="page" id="gameintro">
+  <div data-role="header">
+    <h1>The Game Mobile</h1>
+  </div>
+  <div data-role="main" class="ui-content">
+	<div class="ui-field-contain">
+		<label for="nickname">닉네임을 입력하세요</label>
+		<input type="text" name="nick" id="nickname">
+	</div>
+	<button id="sendnick" class="ui-btn ui-shadow ui-corner-all">로그인</button>
+  </div>
+  <div data-role="footer">
+    <h1>이민대 컴퍼니</h1>
+  </div>
+</div>
+<div data-role="page" id="gamelist">
+  <div data-role="header">
+    <h1>The Game Mobile</h1>
+	<div data-role="navbar">
+		<ul>
+		  <li><a href="javascript:getRoomList();" data-iconpos="top" data-icon="recycle">새로고침</a></li>
+		  <li><a href="#idchange" data-rel="popup" data-position-to="window" data-transition="fade" data-iconpos="top" data-icon="edit">닉네임 변경</a></li>
+		</ul>
+	</div>
+	<div data-role="popup" id="idchange">
+	  <div data-role="header">
+        <h1>The Game Mobile</h1>
+      </div>
+	  <div data-role="main" class="ui-content">
+		<h2>변경할 닉네임을 입력하세요.</h2>
+		<input type="text" name="nicktochange" id="nicknamtochange">
+		<div style="text-align:center">
+			<a href="#" class="ui-btn ui-corner-all ui-shadow ui-btn-inline" id="changenickbtn">닉네임 변경</a>
+			<a href="#" class="ui-btn ui-corner-all ui-shadow ui-btn-inline ui-btn-b ui-icon-back ui-btn-icon-left" data-rel="back">취소</a>
+		</div>
+	  </div>
+	  <div data-role="footer">
+        <h1>이민대 컴퍼니</h1>
+      </div>
+	</div>
+  </div>
+  <div data-role="main" class="ui-content">
+	<div>게임 리스트</div>
+	<div>
+		<ul data-role="listview" id="gamelistview" data-inset="true">
+			<li>진행중인 게임이 없습니다.</li>
+		</ul>
+	</div>
+	<div style="text-align:center">
+		<a href="#newgame" data-rel="popup" data-position-to="window" data-transition="fade" class="ui-btn ui-btn-inline ui-shadow ui-corner-all">게임 생성하기</a>
+	</div>
+	<div data-role="popup" id="newgame">
+	  <div data-role="header">
+        <h1>The Game Mobile</h1>
+      </div>
+	  <div data-role="main" class="ui-content">
+		<h2>게임 제목을 입력하세요.</h2>
+		<input type="text" name="title" id="gametitle">
+		<div style="text-align:center">
+			<a href="#" class="ui-btn ui-corner-all ui-shadow ui-btn-inline" id="creategamebtn">게임 생성</a>
+			<a href="#" class="ui-btn ui-corner-all ui-shadow ui-btn-inline ui-btn-b ui-icon-back ui-btn-icon-left" data-rel="back">취소</a>
+		</div>
+		<div style="text-align:center">
+			<fieldset data-role="controlgroup" data-type="horizontal">
+				<input type="radio" name="expansion" id="roomtypea" value="false" checked="checked">
+				<label for="roomtypea">기본룰</label>
+				<input type="radio" name="expansion" id="roomtypeb" value="true">
+				<label for="roomtypeb">확장룰</label>
+			</fieldset>
+		</div>
+	  </div>
+	  <div data-role="footer">
+        <h1>이민대 컴퍼니</h1>
+      </div>
+	</div>
+  </div>
+  <div data-role="footer">
+    <h1>이민대 컴퍼니</h1>
+  </div>
+</div>
+<div data-role="page" id="gamemain">
+  <div data-role="header">
+    <h1>The Game Mobile</h1>
+	<div data-role="navbar">
+		<ul>
+		  <li><a href="javascript:leaveCurrentRoom();" data-iconpos="top" data-icon="delete">나가기</a></li>
+		</ul>
+	</div>
+  </div>
+
+  <div data-role="main" class="ui-content">
+    <div id="board" style="width:auto;">
+		<div id="participant">
+			참여자
+		</div>
+		<div id="deck" style="width:20%; float:left;text-align:center;">
+			<div class="ui-grid-solo">
+				<span class="title" style="text-align:center">
+					<b>Deck</b>
+				</span>
+				<div class="ui-block-a">
+					<button id="carddeck" class="ui-btn ui-btn-inline ui-shadow ui-corner-all card">90</button>
+				</div>
+			</div>
+		</div>
+		<div id="slots" style="width:80%; float:left;text-align:center;">
+			<div class="ui-grid-c">
+				<div class="ui-block-a">
+					<span class="title" style="text-align:center" id="lslot1">
+						↑
+					</span><br>
+					<button id="slot1" class="ui-btn ui-btn-inline ui-shadow ui-corner-all slot">01</button>
+				</div>
+				<div class="ui-block-b">
+					<span class="title" style="text-align:center" id="lslot2">
+						↑
+					</span><br>
+					<button id="slot2" class="ui-btn ui-btn-inline ui-shadow ui-corner-all slot">01</button>
+				</div>
+				<div class="ui-block-c">
+					<span class="title" style="text-align:center" id="lslot3">
+						↓
+					</span><br>
+					<button id="slot3" class="ui-btn ui-btn-inline ui-shadow ui-corner-all slot">99</button>
+				</div>
+				<div class="ui-block-d">
+					<span class="title" style="text-align:center" id="lslot4">
+						↓
+					</span><br>
+					<button id="slot4" class="ui-btn ui-btn-inline ui-shadow ui-corner-all slot">99</button>
+				</div>
+			</div>
+		</div>
+		
+		<div id="control" style="width:20%; float:left;text-align:center; vertical-align:bottom">
+			<button id="endTurn" class="ui-btn ui-shadow ui-corner-all">END TURN</button>
+		</div>
+		<div id="hand" style="width:80%, float:right;text-align:center;">
+			<button id="hand1" class="ui-btn ui-btn-inline ui-shadow ui-corner-all hand">-</button>
+			<button id="hand2" class="ui-btn ui-btn-inline ui-shadow ui-corner-all hand">-</button>
+			<button id="hand3" class="ui-btn ui-btn-inline ui-shadow ui-corner-all hand">-</button>
+			<button id="hand4" class="ui-btn ui-btn-inline ui-shadow ui-corner-all hand">-</button>
+			<button id="hand5" class="ui-btn ui-btn-inline ui-shadow ui-corner-all hand">-</button>
+			<button id="hand6" class="ui-btn ui-btn-inline ui-shadow ui-corner-all hand">-</button>
+			<button id="hand7" class="ui-btn ui-btn-inline ui-shadow ui-corner-all hand">-</button>
+			<button id="hand8" class="ui-btn ui-btn-inline ui-shadow ui-corner-all hand">-</button>
+		</div>
+	</div>
+	<div id="chat">
+		<div class="ui-field-contain">
+			<label for="chatwindow">채팅 로그</label>
+			<textarea name="chatlog" id="chatwindow" data-role="none" style="width:100%; height:5em; max-height:5em; overflow:auto"></textarea>
+			<label for="chatinput">채팅 입력</label>
+			<input name="chat" id="chatinput">
+		</div>
+		<button id="sendchat" class="ui-btn ui-shadow ui-corner-all">채팅 전송</button>
+	</div>
+  </div>
+
+  <div data-role="footer">
+    <h1>이민대 컴퍼니</h1>
+  </div>
+  
+</div>
+<div data-role="page" data-dialog="true" id="errpopup">
+  <div data-role="header">
+	<h1>The Game Mobile</h1>
+  </div>
+
+  <div data-role="main" class="ui-content">
+	<p id="popupmsg"></p>
+	<a href="javascript:moveToPage('#gameintro');">뒤로가기</a>
+  </div>
+
+  <div data-role="footer">
+	<h1>이민대 컴퍼니</h1>
+  </div>
+</div>
+</body>
+</html>
+

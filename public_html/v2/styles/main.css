@@ -1,0 +1,25 @@
+.hand {
+	font-size: 1.2em;
+	height: 4em;
+	line-height: 2.5em;
+	text-align:center;
+}
+
+.slot {
+	font-size: 1.2em;
+	height: 4em;
+	line-height: 2.5em;
+	text-align:center;
+}
+
+.card {
+	font-size: 1.2em;
+	height: 4em;
+	line-height: 2.5em;
+	text-align:center;
+}
+
+.title {
+	font-size: 1.2em;
+	font-weight:bold;
+}
